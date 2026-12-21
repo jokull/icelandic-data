@@ -122,7 +122,9 @@ async def get_company_info(kennitala: str) -> Company | None:
 
         # Anti-bot bounce: after rapid requests the site answers with a terms
         # page ("Notkunarskilmálar") instead of the lookup — not a company.
-        if "Notkunarskilmálar" in html:
+        # The real lookup page links "Notkunarskilmálar leitarvélar" in its footer,
+        # so only treat it as a bounce when the page title lacks the kennitala.
+        if "Notkunarskilmálar" in html and f"({kennitala})" not in html:
             print(
                 "  Hit the terms page instead of the lookup (rate-limited) — "
                 "wait and retry"
@@ -223,14 +225,17 @@ async def get_company_info(kennitala: str) -> Company | None:
                 r"<tr[^>]*>([\s\S]*?)</tr>", html, re.IGNORECASE
             ):
                 row_html = row_match.group(1)
-                # Check if this row has data-itemid (report download cell)
-                if "data-itemid" not in row_html:
-                    continue
-
-                # Extract cells
+                # Extract cells. Report rows used to carry data-itemid; since
+                # late 2026 they are plain 5-cell rows (year, name, date, nr, type).
                 cells = re.findall(
                     r"<td[^>]*>([\s\S]*?)</td>", row_html, re.IGNORECASE
                 )
+                if "data-itemid" not in row_html and not (
+                    len(cells) == 5
+                    and _strip_html(cells[0]).strip().isdigit()
+                    and _strip_html(cells[3]).strip().isdigit()
+                ):
+                    continue
                 if len(cells) >= 4:
                     year_text = _strip_html(cells[0]).strip()
                     # cells[1] is typically company name
@@ -335,6 +340,15 @@ async def download_annual_report(
                 )
                 if item_match:
                     year_items.append((item_match.group(1), item_match.group(2)))
+                    continue
+                # Current layout: no buttons; the report number (cell 4) is the
+                # cart itemid and typeid=1 is the PDF.
+                cells = [
+                    _strip_html(c).strip()
+                    for c in re.findall(r"<td[^>]*>([\s\S]*?)</td>", row_html)
+                ]
+                if len(cells) == 5 and cells[0] == str(year) and cells[3].isdigit():
+                    year_items.append((cells[3], "1"))
 
             if not year_items:
                 print(f"  Could not find report for year {year}")
@@ -479,6 +493,12 @@ async def download_annual_report(
                 "hfMouseClicked": "true",
                 "ctl00$MainContent$ucVoruGrid$btnSaekjaAllarVorur": "Sækja öll skjöl",
             }
+            # Download page now carries a per-session token the POST must echo.
+            token5 = _extract_hidden(
+                html5, "ctl00$MainContent$ucVoruGrid$hfDownloadToken"
+            )
+            if token5:
+                form6["ctl00$MainContent$ucVoruGrid$hfDownloadToken"] = token5
             r6 = await http.post(
                 return_url,
                 data=form6,
@@ -500,6 +520,10 @@ async def download_annual_report(
                         f"  Downloaded PDF: {output_path} ({output_path.stat().st_size} bytes)"
                     )
                     return output_path
+                gone = re.search(r'lblEkkiTil">([^<]+)', r6.text)
+                if gone:  # "Skráin ... er ekki tiltæk eins og er"
+                    print(f"  Skatturinn says: {gone.group(1).strip()}")
+                    return None
                 print(
                     f"  Expected ZIP/PDF, got {content_type}: {r6.text[:300]}"
                 )
@@ -510,7 +534,10 @@ async def download_annual_report(
             with zipfile.ZipFile(io.BytesIO(r6.content)) as zf:
                 pdf_names = [n for n in zf.namelist() if n.lower().endswith(".pdf")]
                 if not pdf_names:
-                    print(f"  No PDF in ZIP. Contents: {zf.namelist()}")
+                    print(
+                    f"  No PDF in ZIP. Contents: {zf.namelist()} — Skatturinn "
+                    "returns an empty ZIP when the report is not available"
+                )
                     return None
                 output_path.write_bytes(zf.read(pdf_names[0]))
 

@@ -75,8 +75,16 @@ def test_borgun_rates_are_current(borgun):
     stamp = borgun.findtext(".//Rate/RateDate")
     assert stamp, "no RateDate on the first <Rate>"
 
-    # dd.m.yyyy — not zero-padded upstream.
-    observed = datetime.strptime(stamp.strip(), "%d.%m.%Y")
+    # Was d.m.yyyy until mid-December 2026; now US-style m/d/yyyy.
+    stamp = stamp.strip()
+    for fmt in ("%m/%d/%Y", "%d.%m.%Y"):
+        try:
+            observed = datetime.strptime(stamp, fmt)
+            break
+        except ValueError:
+            continue
+    else:
+        raise AssertionError(f"unrecognised RateDate format: {stamp!r}")
     # 5 days absorbs a long weekend plus an Icelandic public holiday.
     assert_fresh(observed, timedelta(days=5), label="borgun card rates")
 
