@@ -230,7 +230,7 @@ def test_json_output_shape(tmp_path, monkeypatch):
     assert v["streak"] == 3
     assert set(v) == {
         "source", "verdict", "streak", "observations", "uptime",
-        "last_ok", "last_error", "error_class", "kind", "down_days",
+        "last_ok", "last_error", "error_class", "kind", "down_days", "parked",
     }
 
 
@@ -352,3 +352,25 @@ def test_markdown_is_appended_with_gating_sources_first(tmp_path, monkeypatch):
     assert body.startswith("existing\n")
     # broken sorts above healthy
     assert body.index("`hagstofan`") < body.index("`vedur`")
+
+
+# --------------------------------------------------------------------------
+# Parked sources: acknowledged upstream outages
+# --------------------------------------------------------------------------
+
+
+def test_parked_dead_source_does_not_gate(monkeypatch):
+    monkeypatch.setitem(hv.PARKED, "hagstofan", "known outage")
+    rows = [_row(days_ago=5), _infra(2), _infra(1), _infra(0)]
+    v = hv.judge("hagstofan", rows)
+    assert v.verdict == "dead"
+    assert v.parked == "known outage"
+    assert not v.gating
+
+
+def test_parked_source_still_reddens_the_badge(monkeypatch):
+    monkeypatch.setitem(hv.PARKED, "hagstofan", "known outage")
+    rows = [_row(days_ago=10)] + [_infra(d) for d in range(8, -1, -1)]
+    v = hv.judge("hagstofan", rows)
+    v.down_days = 10.0
+    assert hv.badge([v])["color"] == "red"

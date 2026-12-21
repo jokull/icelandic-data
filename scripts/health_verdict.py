@@ -63,6 +63,17 @@ _LABEL: dict[Verdict, str] = {
 }
 _GATING: set[Verdict] = {"dead", "broken"}
 
+# Known upstream outages, acknowledged by hand. A parked source is still probed,
+# recorded and shown with its real verdict, and it still counts against the
+# README badge; it just stops failing the job every morning. Remove the entry
+# once the source is back (the report flags a parked source that is healthy).
+PARKED: dict[str, str] = {
+    "eea_sdi": "since 2026-11-25: sdi.eea.europa.eu serves EEA's 'Temporary "
+    "disruption to online services' page (503)",
+    "reykjavik": "since 2026-11-28: gagnagatt.reykjavik.is (CKAN) refuses TCP "
+    "from Iceland too; PX-Web is fine",
+}
+
 
 @dataclass
 class SourceVerdict:
@@ -76,10 +87,11 @@ class SourceVerdict:
     error_class: str
     kind: str
     down_days: float | None = None
+    parked: str = ""
 
     @property
     def gating(self) -> bool:
-        return self.verdict in _GATING
+        return self.verdict in _GATING and not self.parked
 
 
 def down_for_days(v: SourceVerdict, threshold: float = BADGE_DOWN_DAYS) -> bool:
@@ -94,7 +106,7 @@ def down_for_days(v: SourceVerdict, threshold: float = BADGE_DOWN_DAYS) -> bool:
     than treated as infinitely down, because that is far more likely to be a
     broken probe than a source that never existed.
     """
-    return bool(v.gating and v.down_days is not None and v.down_days >= threshold)
+    return bool(v.verdict in _GATING and v.down_days is not None and v.down_days >= threshold)
 
 
 def load(path: pathlib.Path, window_days: int) -> dict[str, list[dict]]:
@@ -181,6 +193,7 @@ def judge(source: str, rows: list[dict]) -> SourceVerdict:
         error_class=error_class,
         kind=kind,
         down_days=down_days,
+        parked=PARKED.get(source, ""),
     )
 
 
@@ -233,6 +246,9 @@ def render_text(verdicts: list[SourceVerdict]) -> str:
     for v in verdicts:
         up = "  —  " if v.uptime is None else f"{v.uptime:5.0%}"
         note = v.last_error or (f"streak {v.streak}" if v.streak else "")
+        if v.parked:
+            note = ("PARKED but healthy, unpark it" if v.verdict == "healthy"
+                    else f"PARKED {v.parked}")
         lines.append(
             f"{_LABEL[v.verdict]:<8} {v.source:<24} up={up} n={v.observations:<4} {note}"[:200]
         )
@@ -254,6 +270,8 @@ def render_markdown(verdicts: list[SourceVerdict], window_days: int) -> str:
     for v in verdicts:
         up = "—" if v.uptime is None else f"{v.uptime:.0%}"
         detail = (v.last_error or "").replace("|", "\\|")[:120] or "—"
+        if v.parked:
+            detail = f"**parked** ({v.parked}) · {detail}"
         lines.append(
             f"| {icon[v.verdict]} | `{v.source}` | {up} | {v.observations} | "
             f"{v.streak or '—'} | {detail} |"
