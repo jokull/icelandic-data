@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "data sources",
-  "message": "reykjavik down 30d",
-  "color": "red"
+  "message": "47/47 healthy",
+  "color": "brightgreen"
 }
