@@ -94,6 +94,7 @@ Systematic coverage of public dashboards published under Iceland's data-access l
 
 | | Source | Description |
 |---|--------|-------------|
+| <img src="https://raw.githubusercontent.com/jokull/icelandic-data/health-history/dots/flettu.svg" width="12"> | Flettu | Structured company financials, filings, source pages, and annual-report PDFs |
 | <img src="https://raw.githubusercontent.com/jokull/icelandic-data/health-history/dots/skatturinn.svg" width="12"> | Skatturinn | Annual reports (ársreikningar), company registry, ownership chains |
 | · | Financials | PDF-to-structured extraction via `pdfplumber` + Claude interpretation |
 | <img src="https://raw.githubusercontent.com/jokull/icelandic-data/health-history/dots/nasdaq.svg" width="12"> | Nasdaq Iceland | Exchange notices, annual reports, insider trading |
@@ -228,6 +229,8 @@ uv run python scripts/fuel.py
 uv run python scripts/sql.py "SELECT * FROM 'data/processed/fuel_prices_daily.csv' LIMIT 10"
 
 # Company financials pipeline
+uv run python scripts/flettu.py figures <kennitala> --year 2025
+uv run python scripts/flettu.py download <kennitala> --year 2025
 uv run python scripts/financials.py company <kennitala> --year 2024
 
 # Scrape a government dashboard

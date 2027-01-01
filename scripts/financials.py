@@ -14,6 +14,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
+import httpx
+
 # Add scripts directory to path for relative imports
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -1040,77 +1042,50 @@ def extract_command(pdf_path: str, output_format: str = "json", is_bank: bool = 
 
 
 async def company_command(kennitala: str, year: int | None, output_format: str) -> None:
-    """Full pipeline: download PDF from skatturinn and extract."""
-    # Import skatturinn functions
+    """Full pipeline: download an annual report from Flettu and extract it."""
     try:
-        # Try relative import first, then absolute
         try:
-            from skatturinn import download_annual_report, get_company_info
+            from flettu import CompanySummary, FlettuClient
         except ImportError:
-            from scripts.skatturinn import download_annual_report, get_company_info
-        from playwright.async_api import async_playwright
+            from scripts.flettu import CompanySummary, FlettuClient
     except ImportError as e:
         print(f"Import error: {e}")
-        print("Make sure skatturinn.py and playwright are available")
+        print("Make sure scripts/flettu.py and FLETTU_API_KEY are available")
         sys.exit(1)
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
-        page = await browser.new_page()
+    def fetch() -> tuple[CompanySummary, Path, int]:
+        with FlettuClient() as client:
+            payload = client.company(kennitala)
+            company = CompanySummary.from_payload(payload)
+            if not company.name:
+                raise RuntimeError(f"Company {kennitala} not found")
+            if year:
+                target_year = year
+            elif company.available_years:
+                target_year = max(company.available_years)
+            else:
+                raise RuntimeError(f"No annual reports available for {kennitala}")
+            pdf_path = client.download_report(
+                kennitala,
+                year=target_year,
+            )
+        return company, pdf_path, target_year
 
-        # Get company info
+    try:
         print(f"Fetching company info for {kennitala}...")
-        company = await get_company_info(page, kennitala)
-
-        if not company:
-            print(f"Company {kennitala} not found")
-            await browser.close()
-            return
-
-        print(f"Company: {company.name}")
-
-        # Determine which year to download
-        if year:
-            target_year = year
-        elif company.available_reports:
-            target_year = max(r.year for r in company.available_reports)
+        company, pdf_path, target_year = await asyncio.to_thread(fetch)
+        if year is None:
             print(f"Using latest available year: {target_year}")
-        else:
-            print("No reports available")
-            await browser.close()
-            return
-
-        # Download PDF
-        print(f"Downloading report for {target_year}...")
-        pdf_path = await download_annual_report(page, kennitala, target_year, RAW_DIR)
-
-        await browser.close()
-
-        if not pdf_path:
-            print("Download failed")
-            return
+        print(f"Company: {company.name}")
+        print(f"Downloaded report for {target_year}: {pdf_path}")
+    except (RuntimeError, httpx.HTTPError) as e:
+        print(f"Flettu fetch failed: {e}")
+        return
 
     # Extract financials
     print("Extracting financials...")
     markdown, tables = extract_with_docling(pdf_path)
     financials = extract_basic_info(markdown, pdf_path)
-
-    # Add ownership from page scraping
-    for owner in company.beneficial_owners:
-        financials.ownership.append(Owner(
-            name=owner.name,
-            kennitala=owner.kennitala if owner.is_company else None,
-            birth_year_month=owner.kennitala if not owner.is_company else None,
-            percentage=owner.ownership_pct,
-        ))
-
-        # If owner is a company, set as parent company
-        if owner.is_company and owner.ownership_pct and owner.ownership_pct > 50:
-            financials.parent_company = ParentCompany(
-                name=owner.name,
-                kennitala=owner.kennitala,
-                ownership_pct=owner.ownership_pct,
-            )
 
     # Check for subsidiaries indicator in balance sheet
     # Look for "Eignarhlutir í dóttur" pattern in markdown

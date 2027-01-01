@@ -5,10 +5,11 @@
 #
 # 1. Checks R2 cache for pre-extracted JSON
 # 2. If cached, outputs it to stdout
-# 3. If not cached, runs extraction via skatturinn.py + financials.py,
+# 3. If not cached, downloads through Flettu and runs financials.py,
 #    caches the result in R2, then outputs it
 #
-# Requires: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, R2_ENDPOINT env vars
+# Requires: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, R2_ENDPOINT and
+# FLETTU_API_KEY env vars
 # (these are set in the Sprite's env.sh during job setup)
 
 set -euo pipefail
@@ -31,21 +32,21 @@ if curl -sf --max-time 5 \
   exit 0
 fi
 
-echo "CACHE_MISS: ${R2_KEY} — extracting from skatturinn.is" >&2
+echo "CACHE_MISS: ${R2_KEY} — extracting through Flettu" >&2
 
 # ── Extract fresh ───────────────────────────────────────────────────
 
 cd /home/sprite/icelandic-data
 
 # Download annual report PDF
-uv run python scripts/skatturinn.py download "$KT" --year "$YEAR" 2>&1 >&2 || {
-  echo "ERROR: skatturinn.py download failed for ${KT} year ${YEAR}" >&2
+PDF_PATH=$(uv run python scripts/flettu.py download "$KT" --year "$YEAR") || {
+  echo "ERROR: Flettu download failed for ${KT} year ${YEAR}" >&2
   exit 1
 }
 
 # Extract financials from PDF
 EXTRACT_OUT="/tmp/ar-extract-${KT}-${YEAR}.json"
-uv run python scripts/financials.py "$KT" --year "$YEAR" --output "$EXTRACT_OUT" 2>&1 >&2 || {
+uv run python scripts/financials.py extract "$PDF_PATH" --format json > "$EXTRACT_OUT" || {
   echo "ERROR: financials.py extraction failed for ${KT} year ${YEAR}" >&2
   exit 1
 }
