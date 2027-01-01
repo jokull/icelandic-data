@@ -4,7 +4,7 @@ Contract, and the thing to understand before editing this file: the SDMX host
 `fr.sedlabanki.is` is **not reachable from the public internet**. It resolves
 (217.151.180.10, a Vodafone Iceland xDSL pool address) but black-holes on both
 80 and 443. Every documented fetch goes through Seðlabanki's own server-side
-proxy at `POST https://gagnabanki.is/api/download`, which does the GET from
+proxy at `POST https://gagnabanki.sedlabanki.is/api/download`, which does the GET from
 inside their network and streams the file back.
 
 So the real contract has two links, and either can break independently:
@@ -21,8 +21,8 @@ from __future__ import annotations
 
 import pytest
 
-GAGNABANKI_CONFIG = "https://gagnabanki.is/api/config"
-PROXY = "https://gagnabanki.is/api/download"
+GAGNABANKI_CONFIG = "https://gagnabanki.sedlabanki.is/api/config"
+PROXY = "https://gagnabanki.sedlabanki.is/api/download"
 
 # A stable, long-lived SDMX table — the one the skill documents.
 SDMX_TABLE = (

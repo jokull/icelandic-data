@@ -14,7 +14,8 @@ Sources (all public, no auth):
      - TS 4064  Evra, skráð miðgengi (EUR mid rate, DAILY)
   2. CBI balance sheet Excel ("Sedlabanki" sheet, MONTHLY since 1994-01) —
      the "Gjaldeyrisforði (erlendar eignir, a-f)" memo line is FX reserves.
-     Served from sedlabanki.is/library through the gagnabanki.is/api/download
+     Served from sedlabanki.is/library through the
+     gagnabanki.sedlabanki.is/api/download
      proxy (same path the existing balance-sheets/newcredit fetches use).
 
 The daily series are summed per calendar month. Reserves and the ISK/EUR mid
@@ -50,7 +51,7 @@ EUR_MID_TS = 4064     # Evra, skráð miðgengi
 CB_BALANCE_LIBRARY = (
     "https://sedlabanki.is/library?itemid=c0126d81-fd88-42bd-aee3-449e09b9089f"
 )
-PROXY = "https://gagnabanki.is/api/download"
+PROXY = "https://gagnabanki.sedlabanki.is/api/download"
 START_DATE = "2009-01-01"  # daily XML series start; covers controls era (2009-2017) + intervention-float (2017-03 onward) for a pre/post regime contrast
 
 RAW_DIR = Path(__file__).parent.parent / "data" / "raw" / "sedlabanki"

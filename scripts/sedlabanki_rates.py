@@ -19,7 +19,7 @@ from pathlib import Path
 
 PROCESSED_DIR = Path(__file__).parent.parent / "data" / "processed"
 
-EMBED_URL = "https://gagnabanki.is/report/interests"
+EMBED_URL = "https://gagnabanki.sedlabanki.is/report/interests"
 
 
 def parse_pbi_timeseries(responses: list[dict]) -> list[dict]:

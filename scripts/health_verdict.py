@@ -72,6 +72,9 @@ PARKED: dict[str, str] = {
     "disruption to online services' page (503)",
     "reykjavik": "since 2026-11-28: gagnagatt.reykjavik.is (CKAN) refuses TCP "
     "from Iceland too; PX-Web is fine",
+    "skatturinn": "since 2027-01-01: the public company lookup ignores all "
+    "search parameters and serves only the blank form; the replacement official "
+    "API requires a registered key",
 }
 
 

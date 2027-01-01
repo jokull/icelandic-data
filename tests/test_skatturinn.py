@@ -1,6 +1,28 @@
 import asyncio
 
+import pytest
+
 from scripts import skatturinn
+
+
+def test_company_lookup_rejects_blank_search_form():
+    with pytest.raises(RuntimeError, match="blank search form"):
+        skatturinn._company_name_from_page(
+            '<form action="/fyrirtaekjaskra/leit"><input name="kt"></form>',
+            "5402062010",
+        )
+
+
+def test_company_lookup_extracts_name_and_validates_kennitala():
+    html = "<h1>Festi hf. (540206-2010)</h1>"
+    assert skatturinn._company_name_from_page(html, "5402062010") == "Festi hf."
+
+
+def test_company_lookup_rejects_terms_page():
+    with pytest.raises(RuntimeError, match="unexpected company page"):
+        skatturinn._company_name_from_page(
+            "<h1>Notkunarskilmálar fyrir leitarvélar</h1>", "5402062010"
+        )
 
 
 def test_chain_omits_unavailable_owner_kennitala(monkeypatch):
