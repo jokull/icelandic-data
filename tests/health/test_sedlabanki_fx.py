@@ -6,7 +6,7 @@ Contract has two independent links, like the balance-sheet probe:
      semicolon CSV with the CBI purchase/sale series — this is a plain
      public GET, no proxy, and the data the script depends on.
   2. The CBI balance-sheet workbook (monthly FX reserves) is still reachable
-     through the gagnabanki.is/api/download proxy from its library item.
+     through the gagnabanki.sedlabanki.is/api/download proxy from its library item.
 
 Probe the endpoint + the series contract, not the values: pinning the króna
 to a number would fail on a currency move rather than on a broken source.
@@ -14,7 +14,7 @@ to a number would fail on a currency move rather than on a broken source.
 from __future__ import annotations
 
 XML_BASE = "https://sedlabanki.is/xmltimeseries/Default.aspx"
-PROXY = "https://gagnabanki.is/api/download"
+PROXY = "https://gagnabanki.sedlabanki.is/api/download"
 CB_BALANCE_LIBRARY = (
     "https://sedlabanki.is/library?itemid=c0126d81-fd88-42bd-aee3-449e09b9089f"
 )

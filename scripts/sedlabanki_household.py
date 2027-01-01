@@ -59,9 +59,9 @@ def main():
   else:
    rows=[]
    for url,parse in [(BANK,parse_banks),(PENSION,parse_pensions)]:
-    r=c.post('https://gagnabanki.is/api/download',json={'url':url});r.raise_for_status()
+    r=c.post('https://gagnabanki.sedlabanki.is/api/download',json={'url':url});r.raise_for_status()
     (raw/(hashlib.sha256(r.content).hexdigest()+'.xlsx')).write_bytes(r.content);rows.extend(parse(r.content))
-   result={'source':'https://gagnabanki.is/','source_urls':[BANK,PENSION],'unit':'ISK million','rows':rows}
+   result={'source':'https://gagnabanki.sedlabanki.is/','source_urls':[BANK,PENSION],'unit':'ISK million','rows':rows}
  text=json.dumps(result,ensure_ascii=False,allow_nan=False)
  if args.out:args.out.parent.mkdir(parents=True,exist_ok=True);args.out.write_text(text,encoding='utf-8')
  else:print(text)

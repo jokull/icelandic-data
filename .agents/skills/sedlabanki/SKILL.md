@@ -9,7 +9,7 @@ description: Central Bank of Iceland — SDMX balance sheets + new credit, key i
 
 Monetary and financial statistics: interest rates, balance sheets, and new credit.
 
-**Important:** Both sedlabanki.is and gagnabanki.is are JavaScript SPAs (Blazor / Angular).
+**Important:** Both sedlabanki.is and gagnabanki.sedlabanki.is are JavaScript SPAs (Blazor / Angular).
 Simple HTTP fetches return empty HTML shells. Use Playwright for data extraction.
 
 ## Data Scope
@@ -27,15 +27,15 @@ Central Bank policy rates:
 - **Vextir á viðskiptareikningum / Current account rate**
 - Also: 7-day collateralised lending, 28-day CBI CDs, REIBOR rates
 
-**Source:** gagnabanki.is Power BI embed (report key: `interests`)
+**Source:** gagnabanki.sedlabanki.is Power BI embed (report key: `interests`)
 
-### Data Portal: gagnabanki.is
+### Data Portal: gagnabanki.sedlabanki.is
 
-The Central Bank's data portal at `gagnabanki.is` is an Angular SPA wrapping Power BI reports.
+The Central Bank's canonical data portal at `gagnabanki.sedlabanki.is` is an Angular SPA wrapping Power BI reports. The legacy `gagnabanki.is` hostname still serves GETs, but its Cloudflare policy rejects the download proxy's POST requests with 403.
 
 **Architecture:**
-- Config API: `GET https://gagnabanki.is/api/config` — returns all report IDs, time series keys, filters
-- Embed token: `GET https://gagnabanki.is/api/embed/{groupId}/{reportId}`
+- Config API: `GET https://gagnabanki.sedlabanki.is/api/config` — returns all report IDs, time series keys, filters
+- Embed token: `GET https://gagnabanki.sedlabanki.is/api/embed/{groupId}/{reportId}`
 - Group ID: `05060786-7f48-4442-8981-314b262d68a7`
 - Data flows through Power BI's WABI backend (`*.pbidedicated.windows.net`)
 
@@ -116,8 +116,8 @@ Peningamál 2026/1).
 
 ## API
 
-**Portal:** `https://gagnabanki.is/report/monetary`
-**Download Proxy:** `https://gagnabanki.is/api/download` (POST)
+**Portal:** `https://gagnabanki.sedlabanki.is/report/monetary`
+**Download Proxy:** `https://gagnabanki.sedlabanki.is/api/download` (POST)
 
 > ### ⚠️ `fr.sedlabanki.is` is not fetchable directly — the proxy is mandatory
 >
@@ -128,7 +128,7 @@ Peningamál 2026/1).
 >
 > The server itself is alive and serving current data. Seðlabanki's own backend
 > reaches it, so **every SDMX fetch must go through
-> `POST https://gagnabanki.is/api/download`**, which performs the GET from inside
+> `POST https://gagnabanki.sedlabanki.is/api/download`**, which performs the GET from inside
 > their network. This is a hard requirement, not a convenience wrapper.
 >
 > The SDMX URL below is therefore a **proxy payload, not a URL you can curl**.
@@ -163,13 +163,13 @@ gjaldeyrismarkaði", the FX market group; the official mid rates are GroupID 9).
 
 ```bash
 # Balance Sheets (32 years of monthly stock data)
-curl 'https://gagnabanki.is/api/download' \
+curl 'https://gagnabanki.sedlabanki.is/api/download' \
   -X POST -H 'Content-Type: application/json' \
   --data-raw '{"url":"https://fr.sedlabanki.is/sdmx/v2/table/IS2_EXT/INN_BALANCE_SHEETS_TOTAL/1.0?format=xlsx"}' \
   -o data/raw/sedlabanki/balance_sheets.xlsx
 
 # New Credit (13 years of monthly flow data)
-curl 'https://gagnabanki.is/api/download' \
+curl 'https://gagnabanki.sedlabanki.is/api/download' \
   -X POST -H 'Content-Type: application/json' \
   --data-raw '{"url":"https://sedlabanki.is/library?itemid=b73e42d6-ba32-4eb3-b39e-1c70d2e45aec"}' \
   -o data/raw/sedlabanki/newcredit.xlsx

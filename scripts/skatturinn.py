@@ -92,6 +92,32 @@ def _strip_html(html: str) -> str:
     return re.sub(r"<[^>]+>", "", html).strip()
 
 
+def _company_name_from_page(html: str, kennitala: str) -> str:
+    """Return the company name or fail loudly when the lookup did not run.
+
+    Since January 2027 the legacy public lookup sometimes answers a direct
+    company URL with the blank search form. Treating that as a real company
+    page produced a misleading ``Company(name="Unknown")`` and an empty report
+    list. The official replacement API requires a registered API key, so the
+    CLI must surface the unavailable source rather than fabricate a result.
+    """
+    h1_match = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.DOTALL)
+    if not h1_match:
+        raise RuntimeError(
+            "Skatturinn's public company lookup returned the blank search form; "
+            "the legacy lookup is currently unavailable and the official API at "
+            "https://api.skatturinn.is requires a registered key"
+        )
+
+    h1_text = _strip_html(h1_match.group(1))
+    name = re.sub(r"\s*\(\d{6}-?\d{4}\)\s*$", "", h1_text).strip()
+    if not name or kennitala not in re.sub(r"\D", "", h1_text):
+        raise RuntimeError(
+            f"Skatturinn returned an unexpected company page for {kennitala}"
+        )
+    return name
+
+
 async def get_company_info(kennitala: str) -> Company | None:
     """
     Scrape company info from skatturinn.is company lookup page using httpx.
@@ -120,25 +146,10 @@ async def get_company_info(kennitala: str) -> Company | None:
             print(f"  Company {kennitala} not found")
             return None
 
-        # Anti-bot bounce: after rapid requests the site answers with a terms
-        # page ("Notkunarskilmálar") instead of the lookup — not a company.
-        # The real lookup page links "Notkunarskilmálar leitarvélar" in its footer,
-        # so only treat it as a bounce when the page title lacks the kennitala.
-        if "Notkunarskilmálar" in html and f"({kennitala})" not in html:
-            print(
-                "  Hit the terms page instead of the lookup (rate-limited) — "
-                "wait and retry"
-            )
-            return None
-
-        # Extract company name from h1 (format: "Name (kennitala)")
-        name = "Unknown"
-        h1_match = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.DOTALL)
-        if h1_match:
-            h1_text = _strip_html(h1_match.group(1))
-            name = re.sub(r"\s*\(\d{6}-?\d{4}\)\s*$", "", h1_text).strip()
-            if not name:
-                name = "Unknown"
+        # Extract company name from h1 (format: "Name (kennitala)"). A blank
+        # lookup form or terms page is an upstream/access failure, not a
+        # company named "Unknown".
+        name = _company_name_from_page(html, kennitala)
 
         print(f"  Found: {name}")
         company = Company(kennitala=kennitala, name=name)
@@ -325,6 +336,7 @@ async def download_annual_report(
             r1.raise_for_status()
             cookies.update(dict(r1.cookies))
             html1 = r1.text
+            _company_name_from_page(html1, kennitala)
 
             # Find td[data-itemid] rows matching the target year
             year_items: list[tuple[str, str]] = []  # (itemId, typeId)

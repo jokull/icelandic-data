@@ -9,6 +9,13 @@ description: Iceland Tax Authority — annual reports (ársreikningar), company 
 
 Company registry and annual reports (ársreikningar) from the Icelandic tax authority.
 
+> **Upstream outage (since 2027-01-01):** The legacy public lookup currently
+> ignores both direct company paths and search parameters, returning only the
+> blank search form. The official replacement at `api.skatturinn.is` requires a
+> registered API key. `scripts/skatturinn.py` now fails explicitly instead of
+> returning a fabricated `Unknown` company. Do not retry or scrape around the
+> access control; use cached reports or register for the official API.
+
 ## Overview
 
 Skatturinn operates the Company Registry (Fyrirtækjaskrá) and Annual Reports Registry (Ársreikningaskrá). Annual reports are free of charge since January 1, 2021. Downloading goes through a server-side shopping cart, but **no browser is required** — the cart is cookie/viewstate state that `httpx` handles directly. See "Access Method" below.
@@ -23,7 +30,7 @@ Skatturinn operates the Company Registry (Fyrirtækjaskrá) and Annual Reports R
 | Search by name | `https://www.skatturinn.is/fyrirtaekjaskra/leit?nafn={company_name}` |
 | Search page | `https://www.skatturinn.is/fyrirtaekjaskra/leit` |
 | Annual reports info | `https://www.skatturinn.is/fyrirtaekjaskra/arsreikningaskra/` |
-| API Portal | `https://api.skatturinn.is/` (requires registration, limited endpoints) |
+| API Portal | `https://api.skatturinn.is/` (requires registration and an API key) |
 
 ## Finding a Company's Kennitala
 
