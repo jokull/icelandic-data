@@ -52,7 +52,7 @@ COLOR = {
 # directory: this script also runs against a history file alone.
 PROBES = [
     "althingi", "byggdastofnun", "car", "co2", "domstolar", "eea_sdi", "farsaeld_barna",
-    "energy", "ferdamalastofa", "fiskistofa", "fjarlog", "fuel", "gengi", "hafogvatn", "hagstofan", "heimsmarkmid",
+    "energy", "ferdamalastofa", "fiskistofa", "fjarlog", "flettu", "fuel", "gengi", "hafogvatn", "hagstofan", "heimsmarkmid",
     "eurostat",
     "hms", "housing_completions", "income_distribution", "landlaeknir", "lanamal", "laun", "lmi", "lmi_hrl", "loftgaedi",
     "maelabord_landbunadarins", "maskina", "nasdaq", "opnirreikningar",

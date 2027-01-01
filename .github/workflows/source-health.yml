@@ -38,6 +38,7 @@ jobs:
     # -> the ping step skips, and everything else still works.
     env:
       HEALTH_PING_URL: ${{ secrets.HEALTH_PING_URL }}
+      FLETTU_API_KEY: ${{ secrets.FLETTU_API_KEY }}
     steps:
       - uses: actions/checkout@v7
 
